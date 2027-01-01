@@ -598,6 +598,14 @@
     color:#8a7355;
   }
 
+  img.img-broken {
+    min-height:120px; width:100%;
+    background:rgba(139,69,19,0.08);
+    border:1px dashed rgba(139,69,19,0.35);
+    border-radius:8px;
+    opacity:0.5;
+  }
+
   /* ========== 回到顶部 ========== */
   .back-top {
     position:fixed; bottom:30px; left:30px; z-index:997;
@@ -1255,11 +1263,11 @@
     <p>第二次是2026年9月25日的"陆沉专场"，那天上午晴天抽的歪麻了。第一个六星是陆沉的常驻，接着后面又来一个六星竟然还是陆沉，五星卡也全部是陆沉！但是据她讲那一次陆沉的卡崩了，所以前前后后加起来相当于整整180抽都没抽出来自己想要的卡，只有个满100抽送的齐司礼的卡算一点抚慰，这次抽卡无疑是失败的，晴天的小熊币也全部花光，彼时她心灰意冷，对光与夜之恋"破口大骂"，同时"欧一次就会非一次"的判断再次得到了认证。</p>
     <div class="chapter-img-row">
       <img src="24章第四段后图片1.jpg" alt="配图">
-      <img src="24章第四段后图片2.jpg?v=2" alt="配图">
+      <img src="24章第四段后图片2.jpg" alt="配图">
     </div>
     <p>第三次是2026年11月11日晚上十点左右，她果然又欧起来了，竟然在第二张就抽到了陆沉（没错还是陆沉，她的号和陆沉的羁绊太深了，或许是因为陆沉与晴天生日在同一天），几分钟后又抽出了夏鸣星，只是这两个人晴天只是觉得一面好看，而两面都好看的齐司礼很可惜没能出来，她决定等下次复刻抽到100再看出不出，如果不出就用140去换，总而言之必须拿到齐司礼那张神卡（2026年齐司礼的每一张卡都是神卡级别），作者也是很期待后续了。</p>
     <div class="chapter-img-wrap">
-      <img src="24章第五段后图片1.jpg?v=2" alt="配图">
+      <img src="24章第五段后图片1.jpg" alt="配图">
     </div>
     <p>第四次就是2026年12月25日，该怎么形容那天的抽卡呢，从抽奖运气和结果上来看是欧爆了，在五分钟的抽奖过程中不断涌现六星卡——夏鸣星、齐司礼、萧逸、陆沉先后被抽出来，最后晴天去兑换了查理苏的，这样五位男主的六星卡她全都有了，而且用的全部都是免费的抽数，简直是最游刃有余的一次抽卡。坏消息是这次的卡池晴天并不满意，不过当做一个完整图鉴收藏也相当不错了。</p>
     <div class="chapter-img-row">
@@ -1747,46 +1755,50 @@
   const loadingBar = document.getElementById('loadingBar');
   const loadingProgress = document.getElementById('loadingProgress');
 
-  // 收集页面中所有图片 src
+  // 收集首屏区图片（封面、前言、前三章），其余图片交给浏览器懒加载
   function collectImageSrcs() {
-    const imgs = pageContent.querySelectorAll('img[src]');
+    const sections = pageContent.querySelectorAll('section');
+    const limit = Math.min(5, sections.length);
     const srcs = [];
-    imgs.forEach(function(img) {
-      var src = img.getAttribute('src');
-      if (src && srcs.indexOf(src) === -1) srcs.push(src);
-    });
+    for (let i = 0; i < limit; i++) {
+      const imgs = sections[i].querySelectorAll('img[src]');
+      imgs.forEach(function(img) {
+        var src = img.getAttribute('src');
+        if (src && srcs.indexOf(src) === -1) srcs.push(src);
+      });
+    }
     return srcs;
   }
 
-  // 预加载所有图片
+  // 预加载图片（带单张超时兜底，避免个别图片卡死阻塞进入）
   function preloadImages(srcs, callback) {
     var total = srcs.length;
     var loaded = 0;
+    var done = false;
     loadingProgress.textContent = '0 / ' + total;
     loadingBar.style.width = '0%';
 
     if (total === 0) { callback(); return; }
 
+    function finish() {
+      if (done) return;
+      done = true;
+      setTimeout(callback, 400);
+    }
+
+    function oneMore() {
+      loaded++;
+      var pct = Math.round((loaded / total) * 100);
+      loadingBar.style.width = pct + '%';
+      loadingProgress.textContent = loaded + ' / ' + total;
+      if (loaded >= total) finish();
+    }
+
     srcs.forEach(function(src) {
       var img = new Image();
-      img.onload = function() {
-        loaded++;
-        var pct = Math.round((loaded / total) * 100);
-        loadingBar.style.width = pct + '%';
-        loadingProgress.textContent = loaded + ' / ' + total;
-        if (loaded >= total) {
-          setTimeout(callback, 400);
-        }
-      };
-      img.onerror = function() {
-        loaded++;
-        var pct = Math.round((loaded / total) * 100);
-        loadingBar.style.width = pct + '%';
-        loadingProgress.textContent = loaded + ' / ' + total;
-        if (loaded >= total) {
-          setTimeout(callback, 400);
-        }
-      };
+      var timer = setTimeout(function() { oneMore(); }, 8000);
+      img.onload = function() { clearTimeout(timer); oneMore(); };
+      img.onerror = function() { clearTimeout(timer); oneMore(); };
       img.src = src;
     });
   }
@@ -1835,6 +1847,14 @@
 
   // ===== 页面初始化（登录后调用） =====
   function initPage() {
+    // 图片懒加载补丁：未标注 loading 的统一懒加载，滚动到附近才加载
+    pageContent.querySelectorAll('img').forEach(function(img) {
+      if (!img.hasAttribute('loading')) img.setAttribute('loading', 'lazy');
+      img.addEventListener('error', function() {
+        img.classList.add('img-broken');
+      });
+    });
+
     // 音乐播放器
     const bgm = document.getElementById('bgm');
     const musicPlayer = document.getElementById('musicPlayer');
