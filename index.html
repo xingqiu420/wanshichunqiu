@@ -1755,18 +1755,14 @@
   const loadingBar = document.getElementById('loadingBar');
   const loadingProgress = document.getElementById('loadingProgress');
 
-  // 收集首屏区图片（封面、前言、前三章），其余图片交给浏览器懒加载
+  // 收集页面中所有图片 src（全部预加载）
   function collectImageSrcs() {
-    const sections = pageContent.querySelectorAll('section');
-    const limit = Math.min(5, sections.length);
+    const imgs = pageContent.querySelectorAll('img[src]');
     const srcs = [];
-    for (let i = 0; i < limit; i++) {
-      const imgs = sections[i].querySelectorAll('img[src]');
-      imgs.forEach(function(img) {
-        var src = img.getAttribute('src');
-        if (src && srcs.indexOf(src) === -1) srcs.push(src);
-      });
-    }
+    imgs.forEach(function(img) {
+      var src = img.getAttribute('src');
+      if (src && srcs.indexOf(src) === -1) srcs.push(src);
+    });
     return srcs;
   }
 
@@ -1803,25 +1799,6 @@
     });
   }
 
-  // 后台渐进预加载：进入页面后把其余图片按 4 并发预热进缓存，翻阅时秒开
-  function backgroundPreload() {
-    const all = pageContent.querySelectorAll('img[src]');
-    const queue = [];
-    all.forEach(function(img) {
-      var src = img.getAttribute('src');
-      if (src && queue.indexOf(src) === -1) queue.push(src);
-    });
-    let i = 0;
-    function next() {
-      if (i >= queue.length) return;
-      var im = new Image();
-      var idx = i++;
-      im.onload = im.onerror = function() { next(); };
-      im.src = queue[idx];
-    }
-    for (let k = 0; k < 4; k++) next();
-  }
-
   function startLoading() {
     loadingOverlay.classList.remove('hidden');
     pageContent.style.display = '';
@@ -1832,7 +1809,6 @@
         preloadImages(srcs, function() {
           loadingOverlay.classList.add('hidden');
           initPage();
-          backgroundPreload();
         });
       });
     });
